@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#1F3A5F" />
+<meta name="color-scheme" content="light" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Qalb" />
+<link rel="apple-touch-icon" href="assets/icon-180.png" />
+<title>Qalb Health</title>
+<link rel="stylesheet" href="style.css?v=61" />
+<link rel="stylesheet" href="v6.css?v=61" />
+</head>
+<body>
+
+<!-- ===================== AUTH SCREEN ===================== -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="brand"><img src="assets/qalb_logo.png" alt="Qalb Health" class="logo-mark" /></div>
+    <p class="muted" style="text-align:center;">Preventive cardiovascular health platform</p>
+    <div id="auth-error" class="error-msg" style="display:none;"></div>
+
+    <form id="signin-form">
+      <input type="email" id="signin-email" placeholder="Email" required />
+      <input type="password" id="signin-password" placeholder="Password" required />
+      <button type="button" id="forgot-link" class="btn-ghost" style="text-align:left;padding:0;font-size:12.5px;">Forgot password?</button>
+      <button type="submit" class="btn-primary">Sign In</button>
+    </form>
+
+    <div class="auth-divider">or, first time here?</div>
+
+    <form id="signup-form">
+      <input type="text" id="signup-name" placeholder="Full name" required />
+      <input type="email" id="signup-email" placeholder="Email" required />
+      <input type="password" id="signup-password" placeholder="Password (min 6 characters)" required minlength="6" />
+      <select id="signup-role" required>
+        <option value="">I am joining as...</option>
+        <option value="individual">An Individual</option>
+        <option value="corporate">A Corporate / HR / Insurer contact</option>
+      </select>
+      <input type="text" id="signup-code" placeholder="Organisation code (optional)" style="text-transform:uppercase;" />
+      <p class="muted small" style="margin:-4px 0 6px;">Only if your employer or insurer gave you one. Everyone else can leave this blank.</p>
+      <div class="cf-turnstile" id="turnstile-widget" data-sitekey=""></div>
+      <button type="submit" class="btn-secondary">Create Account</button>
+    </form>
+
+    <div class="auth-divider">FAQ</div>
+    <button id="faq-btn" class="btn-ghost" style="width:100%;">Have questions? See our FAQ</button>
+    <p class="muted small" style="text-align:center;margin:12px 0 0;">&copy; 2026 Qalb Health. All rights reserved.</p>
+  </div>
+</div>
+
+<!-- ===================== FORGOT PASSWORD SCREEN ===================== -->
+<div id="forgot-screen" class="auth-screen" style="display:none;">
+  <div class="auth-card">
+    <button id="forgot-back" class="btn-ghost">&larr; Back</button>
+    <h2 style="margin-top:6px;">Reset your password</h2>
+    <p class="muted small">We'll email you a link to set a new password.</p>
+    <div id="forgot-status" class="muted small"></div>
+    <form id="forgot-form">
+      <input type="email" id="forgot-email" placeholder="Email" required />
+      <button type="submit" class="btn-primary">Send Reset Link</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== SET NEW PASSWORD SCREEN (via email link) ===================== -->
+<div id="reset-screen" class="auth-screen" style="display:none;">
+  <div class="auth-card">
+    <h2>Set a new password</h2>
+    <div id="reset-status" class="muted small"></div>
+    <form id="reset-form">
+      <input type="password" id="reset-password" placeholder="New password (min 6 characters)" required minlength="6" />
+      <button type="submit" class="btn-primary">Save New Password</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== FAQ SCREEN ===================== -->
+<div id="faq-screen" class="auth-screen" style="display:none;">
+  <div class="auth-card" style="max-width:560px;">
+    <button id="faq-back" class="btn-ghost">&larr; Back</button>
+    <h2>Frequently Asked Questions</h2>
+    <div id="faq-list"></div>
+    <div class="tip-callout teal">Qalb helps flag and reduce cardiovascular risk early. We do not diagnose or treat any condition — always speak to a doctor for medical decisions.</div>
+    <button id="faq-contact" class="btn-primary" style="width:100%;">Contact us</button>
+  </div>
+</div>
+
+<!-- ===================== CONSENT (blocking, versioned) ===================== -->
+<div id="consent-screen" class="overlay" style="display:none;">
+  <div class="overlay-card">
+    <h2>Before we begin</h2>
+    <p class="muted small">Qalb handles health information, so we ask clearly. You can change optional choices later.</p>
+    <div id="consent-list"></div>
+    <p id="consent-error" class="small" style="color:#B3261E; display:none;">Please accept the required items to continue.</p>
+    <button id="consent-save" class="btn-primary" style="width:100%;">Agree and continue</button>
+    <p class="muted small" style="margin-top:10px;">Qalb is a screening and coaching tool. It does not diagnose or treat. In an emergency call 999.</p>
+  </div>
+</div>
+
+<!-- ===================== SYMPTOM / EMERGENCY ===================== -->
+<div id="sos-modal" class="overlay" style="display:none;">
+  <div class="overlay-card">
+    <h2 style="color:#B3261E;">Feeling unwell?</h2>
+    <p class="big-text"><strong>If you have chest pain or pressure, severe breathlessness, fainting, or sudden weakness or speech trouble, call 999 now.</strong></p>
+    <a href="tel:999" class="btn-primary sos-call">Call 999</a>
+    <p class="muted small" style="margin-top:14px;">We can also alert the Qalb team. This does not replace emergency care.</p>
+    <textarea id="sos-note" placeholder="Optional: what are you feeling?"></textarea>
+    <button id="sos-alert" class="btn-secondary" style="width:100%;">Alert the Qalb team</button>
+    <p id="sos-status" class="small"></p>
+    <button id="sos-close" class="btn-ghost" style="width:100%;">Close</button>
+  </div>
+</div>
+
+<!-- ===================== CHANGE PASSWORD ===================== -->
+<div id="pw-modal" class="overlay" style="display:none;">
+  <div class="overlay-card">
+    <h2>Change password</h2>
+    <input type="password" id="pw-new" placeholder="New password (min 8 characters)" minlength="8" autocomplete="new-password" />
+    <input type="password" id="pw-confirm" placeholder="Repeat new password" autocomplete="new-password" />
+    <p id="pw-status" class="small"></p>
+    <button id="pw-save" class="btn-primary" style="width:100%;">Save new password</button>
+    <button id="pw-close" class="btn-ghost" style="width:100%;">Close</button>
+  </div>
+</div>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="app-shell" class="app-shell" style="display:none;">
+  <header class="topbar">
+    <img src="assets/qalb_logo.png" alt="" class="logo-mini" />
+    <div class="topbar-right">
+      <button id="faq-btn-2" class="btn-ghost">FAQ</button>
+      <button id="pw-btn" class="btn-ghost">Password</button>
+      <button id="signout-btn" class="btn-ghost">Sign out</button>
+    </div>
+  </header>
+
+  <!-- ---------- INDIVIDUAL VIEW ---------- -->
+  <main id="view-individual" class="view" style="display:none;">
+    <div class="welcome-banner"><h2 id="welcome-name">Welcome!</h2><p>Hope you're doing great today.</p></div>
+    <div id="emergency-banner" class="emergency-banner" style="display:none;"></div>
+    <button id="sos-btn" class="sos-btn">Chest pain or feeling unwell? Tap here</button>
+    <button id="enable-push-btn" class="btn-secondary" style="width:100%; margin-bottom:14px; display:none;">Enable reminder notifications</button>
+
+    <!-- Risk band -->
+    <div class="band-header">
+      <div class="band-header-top">
+        <span class="band-header-label">Your risk band</span>
+        <span id="band-pill" class="band-pill">—</span>
+      </div>
+      <p id="band-number" class="band-number">—</p>
+      <button id="explain-band-btn" class="band-detail-btn">Click to learn more about your score</button>
+      <div id="band-explain-detail" class="band-explain" style="display:none;"></div>
+    </div>
+
+    <!-- Onboarding (first time only) -->
+    <section id="onboarding-panel" class="card" style="display:none;">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9C.5 8 2 4 6 4c2 0 3.5 1 4 2 .5-1 2-2 4-2 4 0 5.5 4 3.5 8-2.5 4.5-9.5 9-9.5 9z"/></svg> Quick baseline (one-time)</h3>
+      <div class="grid-2">
+        <input type="number" id="ob-age" placeholder="Age" />
+        <select id="ob-sex"><option value="0">Male</option><option value="1">Female</option></select>
+        <input type="number" id="ob-height" placeholder="Height (cm)" />
+        <input type="number" id="ob-weight" placeholder="Weight (kg)" />
+        <input type="number" id="ob-sbp" placeholder="Systolic BP (top number, e.g. 120)" required />
+        <p class="muted small" style="grid-column:span 2; margin:-4px 0 4px;">Required for scoring — use your most recent reading, a home monitor, or your last doctor visit.</p>
+        <input type="text" id="ob-contact" placeholder="Contact number (with country code, e.g. +974...)" />
+        <input type="text" id="ob-whatsapp" placeholder="WhatsApp number (if different)" />
+        <select id="ob-origin">
+          <option value="">Country of origin...</option>
+          <option>Qatar</option><option>UAE</option><option>Saudi Arabia</option><option>Bahrain</option>
+          <option>Kuwait</option><option>Oman</option><option>India</option><option>Sri Lanka</option>
+          <option>Philippines</option><option>Pakistan</option><option>Bangladesh</option><option>Nepal</option>
+          <option>Other</option>
+        </select>
+        <select id="ob-residence">
+          <option value="">Country of residence...</option>
+          <option>Qatar</option><option>UAE</option><option>Saudi Arabia</option><option>Bahrain</option>
+          <option>Kuwait</option><option>Oman</option><option>India</option><option>Sri Lanka</option>
+          <option>Philippines</option><option>Pakistan</option><option>Bangladesh</option><option>Nepal</option>
+          <option>Other</option>
+        </select>
+        <label class="checkbox"><input type="checkbox" id="ob-smoker" /> Currently smoke</label>
+        <label class="checkbox"><input type="checkbox" id="ob-diabetes" /> Diagnosed diabetes</label>
+        <label class="checkbox"><input type="checkbox" id="ob-bptreat" /> On blood pressure medication</label>
+        <label class="checkbox"><input type="checkbox" id="ob-statin" /> On statin medication</label>
+        <label class="checkbox"><input type="checkbox" id="ob-family" /> Parent/sibling with early heart attack or stroke</label>
+      </div>
+      <label class="small" style="margin-top:8px; display:block;">Preferred activity reminder time</label>
+      <input type="time" id="ob-reminder-activity" value="17:00" />
+      <label class="small" style="margin-top:8px; display:block;">Preferred wind-down / sleep reminder time</label>
+      <input type="time" id="ob-reminder-sleep" value="22:00" />
+      <button id="save-onboarding" class="btn-primary" style="margin-top:10px;">Save Baseline</button>
+    </section>
+
+    <!-- Profile summary + edit -->
+    <section id="profile-panel" class="card" style="display:none;">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg> My Profile</h3>
+      <div id="profile-summary" class="profile-summary"></div>
+      <button id="toggle-edit-profile" class="edit-toggle-btn">Edit my answers</button>
+      <div id="edit-profile-form" style="display:none; margin-top:12px;">
+        <div class="grid-2">
+          <input type="number" id="ep-age" placeholder="Age" />
+          <select id="ep-sex"><option value="0">Male</option><option value="1">Female</option></select>
+          <input type="number" id="ep-height" placeholder="Height (cm)" />
+          <input type="number" id="ep-weight" placeholder="Weight (kg)" />
+          <input type="number" id="ep-sbp" placeholder="Systolic BP" />
+          <input type="text" id="ep-contact" placeholder="Contact number" />
+          <input type="text" id="ep-whatsapp" placeholder="WhatsApp number (if different)" />
+          <select id="ep-origin">
+            <option value="">Country of origin...</option>
+            <option>Qatar</option><option>UAE</option><option>Saudi Arabia</option><option>Bahrain</option>
+            <option>Kuwait</option><option>Oman</option><option>India</option><option>Sri Lanka</option>
+            <option>Philippines</option><option>Pakistan</option><option>Bangladesh</option><option>Nepal</option>
+            <option>Other</option>
+          </select>
+          <select id="ep-residence">
+            <option value="">Country of residence...</option>
+            <option>Qatar</option><option>UAE</option><option>Saudi Arabia</option><option>Bahrain</option>
+            <option>Kuwait</option><option>Oman</option><option>India</option><option>Sri Lanka</option>
+            <option>Philippines</option><option>Pakistan</option><option>Bangladesh</option><option>Nepal</option>
+            <option>Other</option>
+          </select>
+          <label class="checkbox"><input type="checkbox" id="ep-smoker" /> Currently smoke</label>
+          <label class="checkbox"><input type="checkbox" id="ep-diabetes" /> Diagnosed diabetes</label>
+          <label class="checkbox"><input type="checkbox" id="ep-bptreat" /> On blood pressure medication</label>
+          <label class="checkbox"><input type="checkbox" id="ep-statin" /> On statin medication</label>
+          <label class="checkbox"><input type="checkbox" id="ep-family" /> Parent/sibling with early heart attack or stroke</label>
+        </div>
+        <label class="small" style="margin-top:8px; display:block;">Preferred activity reminder time</label>
+        <input type="time" id="ep-reminder-activity" />
+        <label class="small" style="margin-top:8px; display:block;">Preferred wind-down / sleep reminder time</label>
+        <input type="time" id="ep-reminder-sleep" />
+        <button id="save-edit-profile" class="btn-primary" style="margin-top:10px;">Save Changes</button>
+      </div>
+    </section>
+
+    <!-- Guided 1:1 discussion -->
+    <section id="guided-card" class="card" style="display:none;">
+      <h3>Your 1:1 discussion</h3>
+      <div id="guided-body"></div>
+    </section>
+
+    <!-- Plan -->
+    <section id="plan-card" class="card" style="display:none;">
+      <h3>Your plan</h3>
+      <div id="plan-body"></div>
+    </section>
+
+    <!-- Weekly dashboard -->
+    <section id="weekly-card" class="card" style="display:none;">
+      <h3>Your week</h3>
+      <div id="weekly-body"></div>
+    </section>
+
+    <!-- Daily check-in reminder -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 21a2 2 0 0 0 4 0"/></svg> Add Today's Data</h3>
+      <p class="muted small">A quick daily update helps us help you — takes under a minute.</p>
+      <label class="small">Bedtime</label>
+      <input type="time" id="in-bedtime" value="23:00" />
+      <label class="small" style="margin-top:8px; display:block;">Wake time</label>
+      <input type="time" id="in-waketime" value="07:00" />
+      <p class="muted small" id="sleep-duration-display">= 8.0 hours</p>
+      <label class="small">Activity today (minutes)</label>
+      <input type="range" id="in-activity" min="0" max="90" step="5" value="0" />
+      <p class="muted small"><span id="activity-val">0</span> min</p>
+      <label class="small">Stress right now (1 = low, 5 = high)</label>
+      <input type="range" id="in-stress" min="1" max="5" step="1" value="3" />
+      <p class="muted small"><span id="stress-val">3</span> / 5</p>
+      <label class="small" style="margin-top:8px; display:block;">Blood pressure today (optional, if you have a monitor)</label>
+      <div class="grid-2">
+        <input type="number" id="in-sys" placeholder="Top number (e.g. 120)" />
+        <input type="number" id="in-dia" placeholder="Bottom number (e.g. 80)" />
+      </div>
+      <label class="checkbox" style="margin-top:8px;"><input type="checkbox" id="in-symptoms" /> Today I had chest pain, severe breathlessness, or fainting</label>
+      <button id="log-checkin" class="btn-primary">Log Today's Check-in</button>
+    </section>
+
+    <div id="daily-tip" class="tip-callout" style="display:none;"></div>
+
+    <!-- Metric tiles -->
+    <div class="metric-grid">
+      <button class="metric-tile sleep" id="tile-sleep">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.5A8.5 8.5 0 1 1 11.5 3 7 7 0 0 0 21 12.5z"/></svg>
+        <p class="metric-tile-val" id="tile-sleep-val">—</p>
+        <p class="metric-tile-label">Sleep <span id="sleep-compare" class="trend-tag"></span></p>
+      </button>
+      <button class="metric-tile activity" id="tile-activity">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="4" r="1.5" fill="currentColor" stroke="none"/><path d="M14 8l-3 3 2 2-1 5M8 21l3-6 3 2 3-2M6 12l4-2 2-3"/></svg>
+        <p class="metric-tile-val" id="tile-activity-val">—</p>
+        <p class="metric-tile-label">Activity <span id="activity-compare" class="trend-tag"></span></p>
+      </button>
+    </div>
+    <div id="metric-chart-panel" class="card" style="display:none;">
+      <h3 id="metric-chart-title"></h3>
+      <div id="metric-chart" class="chart-wrap"></div>
+      <div id="metric-chart-labels" class="chart-labels"></div>
+    </div>
+
+    <!-- Weekly snapshot -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg> This Week's Snapshot</h3>
+      <div class="grid-3" id="weekly-snapshot"></div>
+    </section>
+
+    <!-- WHO-5 wellbeing -->
+    <section id="who5-panel" class="card" style="display:none;">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5.5V15a3 3 0 0 0 3 3h1M15 4a3 3 0 0 1 3 3v1a3 3 0 0 1 1 5.5V15a3 3 0 0 1-3 3h-1M9 4v15M15 4v15"/></svg> Wellbeing Check-in</h3>
+      <p class="muted small">Five quick questions, once every two weeks. Rate 0 (never) to 5 (always) for the last two weeks.</p>
+      <div id="who5-questions"></div>
+      <button id="save-who5" class="btn-primary">Submit</button>
+    </section>
+    <div id="who5-result" class="tip-callout teal" style="display:none;"></div>
+
+    <!-- Goals -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg> Your Goals</h3>
+      <div id="goals-display"></div>
+      <div class="grid-2" style="margin-top:10px;">
+        <select id="goal-metric"><option value="sleep_hours">Sleep (hrs)</option><option value="activity_minutes">Activity (min)</option><option value="stress_level">Stress (1-5)</option></select>
+        <input type="number" id="goal-target" placeholder="Target value" />
+      </div>
+      <button id="set-goal" class="btn-secondary">Set / Update Goal</button>
+    </section>
+
+    <!-- Lab results -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg> Lab Results</h3>
+      <p class="muted small">Your patient code (share this with a lab): <strong id="patient-code-display">—</strong></p>
+      <div id="lab-results-list"></div>
+    </section>
+
+    <!-- Documents -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg> Documents</h3>
+      <div id="doc-list"></div>
+      <div class="dropzone">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v5h5M6 3h8l5 5v13H6z"/></svg>
+        <p class="muted small" style="margin:4px 0 8px;">Upload a report you received elsewhere</p>
+        <input type="file" id="doc-upload-input" accept="application/pdf,image/*" />
+        <input type="text" id="doc-label" placeholder="Label (e.g. Lab report - March 2026)" style="margin-top:8px;" />
+        <label class="checkbox" style="grid-column:auto; margin-top:6px;"><input type="checkbox" id="doc-needs-entry" /> This is from a lab we don't partner with — please enter these results for me</label>
+        <button id="doc-upload-btn" class="btn-secondary" style="margin-top:8px;">Upload</button>
+      </div>
+    </section>
+
+    <!-- Cardiology checklist -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 15a5 5 0 0 0 5 5 5 5 0 0 0 5-5v-2"/><circle cx="19" cy="7" r="2"/></svg> Cardiology Follow-up</h3>
+      <p class="muted small">A simple checklist to track your own care journey — no clinical notes are stored here.</p>
+      <div class="toggle-row"><span>Met the doctor</span><label class="toggle"><input type="checkbox" id="cc-met" /><span class="slider"></span></label></div>
+      <div class="toggle-row"><span>Medication started</span><label class="toggle"><input type="checkbox" id="cc-med" /><span class="slider"></span></label></div>
+      <div class="toggle-row"><span>Follow-up scheduled</span><label class="toggle"><input type="checkbox" id="cc-followup" /><span class="slider"></span></label></div>
+      <input type="text" id="cc-tests" placeholder="Tests completed (e.g. ECG, stress test)" style="margin-top:8px;" />
+      <button id="save-checklist" class="btn-secondary" style="margin-top:8px;">Save</button>
+    </section>
+
+    <!-- Nudges -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 21a2 2 0 0 0 4 0"/></svg> Nudges</h3>
+      <div id="nudge-feed"></div>
+    </section>
+
+    <!-- Referrals -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9C.5 8 2 4 6 4c2 0 3.5 1 4 2 .5-1 2-2 4-2 4 0 5.5 4 3.5 8-2.5 4.5-9.5 9-9.5 9z"/></svg> Care &amp; services</h3>
+      <p class="muted small">Optional services from our partners. Tap Request and our team will arrange it with you.</p>
+      <div id="partner-list"></div>
+      <div id="my-requests"></div>
+    </section>
+
+    <!-- Notification settings -->
+    <section class="card">
+      <h3>Reminders &amp; privacy</h3>
+      <div id="ios-install-hint" class="tip-callout" style="display:none;"></div>
+      <div class="toggle-row"><span>Show reminder details on my lock screen</span><label class="toggle"><input type="checkbox" id="notif-detail" /><span class="slider"></span></label></div>
+      <p class="muted small">Details show things like "Evening walk: 30 minutes". We never show scores, risk bands, lab values or conditions in any notification. Turn this off to see only "You have a Qalb reminder".</p>
+      <button id="enable-push-btn2" class="btn-secondary" style="width:100%; margin-top:8px;">Enable reminder notifications</button>
+      <p id="push-status" class="muted small"></p>
+      <button id="test-push-btn" class="btn-secondary" style="width:100%; margin-top:8px;">Send me a test notification</button>
+      <p id="test-push-status" class="muted small"></p>
+      <button id="review-consents" class="btn-ghost" style="width:100%; margin-top:6px;">Review my privacy choices</button>
+    </section>
+
+    <!-- Write to us -->
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9 9 0 0 1-3.6-.7L3 21l1.8-5.4A8.4 8.4 0 0 1 21 11.5z"/></svg> Talk To Us</h3>
+      <p class="muted small">General questions welcome. For anything about your personal health, please contact a doctor.</p>
+      <textarea id="message-text" placeholder="How can we help?"></textarea>
+      <button id="send-message" class="btn-primary">Send</button>
+      <div id="message-history" style="margin-top:10px;"></div>
+    </section>
+  </main>
+
+  <!-- ---------- CORPORATE VIEW ---------- -->
+  <main id="view-corporate" class="view" style="display:none;">
+    <div class="welcome-banner"><h2 id="welcome-name-corp">Welcome!</h2><p>Here's your team's anonymised overview.</p></div>
+    <section class="card">
+      <h3 id="corp-org-name"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h1M14 16h1"/></svg> Workforce Overview</h3>
+      <p class="muted small">Anonymised, aggregate data only — no individual is ever identified here.</p>
+      <div class="grid-3">
+        <div class="stat-card"><div class="stat-num" id="stat-active">—</div><div class="stat-label">Active (30d)</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-sleep">—</div><div class="stat-label">Avg sleep (hrs)</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-stress">—</div><div class="stat-label">Avg stress</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 21a2 2 0 0 0 4 0"/></svg> Send a Nudge to Your Team</h3>
+      <textarea id="corp-nudge-msg" placeholder="e.g. Reminder: hydration matters in this heat!"></textarea>
+      <button id="corp-send-nudge" class="btn-primary">Send to Whole Team</button>
+      <p id="corp-nudge-status" class="muted small"></p>
+    </section>
+  </main>
+
+  <!-- ---------- LAB VIEW ---------- -->
+  <main id="view-lab" class="view" style="display:none;">
+    <div class="welcome-banner"><h2 id="welcome-name-lab">Welcome!</h2><p>Enter a patient's results below.</p></div>
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg> Lab Result Entry</h3>
+      <p class="muted small">Enter the patient code, then panel values. No other patient information is visible from this account.</p>
+      <input type="text" id="lab-patient-code" placeholder="Patient code" style="text-transform:uppercase;" />
+
+      <label class="small">Total Cholesterol <span class="unit-toggle"><button type="button" class="u-active" data-field="tc" data-unit="mgdl">mg/dL</button><button type="button" data-field="tc" data-unit="mmoll">mmol/L</button></span></label>
+      <input type="number" id="lab-tc" step="0.01" />
+
+      <label class="small" style="margin-top:8px; display:block;">HDL <span class="unit-toggle"><button type="button" class="u-active" data-field="hdl" data-unit="mgdl">mg/dL</button><button type="button" data-field="hdl" data-unit="mmoll">mmol/L</button></span></label>
+      <input type="number" id="lab-hdl" step="0.01" />
+
+      <label class="small" style="margin-top:8px; display:block;">Creatinine <span class="unit-toggle"><button type="button" class="u-active" data-field="cr" data-unit="mgdl">mg/dL</button><button type="button" data-field="cr" data-unit="umoll">\u00b5mol/L</button></span></label>
+      <input type="number" id="lab-creatinine" step="0.01" />
+
+      <label class="small" style="margin-top:8px; display:block;">HbA1c % (optional)</label>
+      <input type="number" id="lab-hba1c" step="0.1" />
+
+      <label class="small" style="margin-top:8px; display:block;">BMI (optional, if measured)</label>
+      <input type="number" id="lab-bmi" step="0.1" />
+
+      <div class="dropzone" style="margin-top:10px;">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v5h5M6 3h8l5 5v13H6z"/></svg>
+        <p class="muted small" style="margin:4px 0 8px;">Attach report (optional, reference only)</p>
+        <input type="file" id="lab-attachment" accept="application/pdf,image/*" />
+      </div>
+      <button id="lab-submit" class="btn-primary">Submit Results</button>
+      <p id="lab-status" class="muted small"></p>
+    </section>
+
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg> Documents Assigned To You</h3>
+      <p class="muted small">Reports handed to you for manual entry. Note: since these are real external documents, they may show the person's name.</p>
+      <div id="assigned-documents-list"></div>
+    </section>
+  </main>
+
+  <!-- ---------- FOUNDER VIEW ---------- -->
+  <main id="view-founder" class="view" style="display:none;">
+    <div class="welcome-banner"><h2 id="welcome-name-founder">Welcome!</h2><p>Here's what's happening across Qalb.</p></div>
+
+    <section class="card alert-card">
+      <h3>Alerts</h3>
+      <div id="founder-alerts"></div>
+    </section>
+
+    <section class="card">
+      <h3>Waiting for your approval</h3>
+      <div id="founder-reviews"></div>
+    </section>
+
+    <section class="card">
+      <h3>Service requests</h3>
+      <div id="founder-requests"></div>
+    </section>
+
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 8a3 3 0 1 1-1-5.8M23 20c0-3-2-5-5-5.7"/></svg> Recent sign-ups</h3>
+      <div id="recent-signups"></div>
+    </section>
+
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h1M14 16h1"/></svg> Organisations</h3>
+      <div id="org-list"></div>
+      <div class="grid-2" style="margin-top:12px;">
+        <input type="text" id="new-org-name" placeholder="New organisation name" />
+        <select id="new-org-type"><option value="employer">Employer</option><option value="insurer">Insurer</option></select>
+      </div>
+      <button id="create-org" class="btn-secondary" style="margin-top:8px;">+ Add Organisation</button>
+    </section>
+
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 8a3 3 0 1 1-1-5.8M23 20c0-3-2-5-5-5.7"/></svg> Individuals — click to view full detail</h3>
+      <div id="individual-list"></div>
+      <div id="individual-detail" style="display:none;"></div>
+    </section>
+
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg> Documents Needing Entry</h3>
+      <p class="muted small">Reports from non-partner labs, flagged by the client for manual entry.</p>
+      <div style="background:var(--tint,#EAF4F3); border-radius:10px; padding:12px; margin-bottom:14px;">
+        <label class="small" style="display:block; margin-bottom:6px;">Auto-assign new flagged uploads to:</label>
+        <div class="grid-2">
+          <select id="auto-assign-lab"><option value="">None (review each one myself)</option></select>
+          <button class="btn-secondary" onclick="saveAutoAssignSetting()">Save</button>
+        </div>
+        <p class="muted small" style="margin:6px 0 0;">When set, new uploads skip your queue entirely and go straight to that lab account.</p>
+      </div>
+      <div class="segment-chips" style="margin-bottom:10px;">
+        <button type="button" class="segment-chip active" id="doc-filter-pending">Pending</button>
+        <button type="button" class="segment-chip" id="doc-filter-entered">Already entered</button>
+      </div>
+      <div id="pending-documents-list"></div>
+    </section>
+
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9C.5 8 2 4 6 4c2 0 3.5 1 4 2 .5-1 2-2 4-2 4 0 5.5 4 3.5 8-2.5 4.5-9.5 9-9.5 9z"/></svg> Partner Directory</h3>
+      <div id="founder-partner-list"></div>
+      <div class="grid-2" style="margin-top:8px;">
+        <input type="text" id="new-partner-name" placeholder="Partner name" />
+        <select id="new-partner-type"><option value="lab">Lab</option><option value="gym">Gym</option><option value="appointments">Cardiology / appointments</option><option value="pharmacy">Pharmacy</option><option value="nutrition">Nutrition</option><option value="diet_meals">Diet meals</option><option value="other">Other</option></select>
+      </div>
+      <input type="text" id="new-partner-desc" placeholder="Description (e.g. free first cardiac visit)" style="margin-top:8px;" />
+      <button id="add-partner" class="btn-secondary" style="margin-top:8px;">+ Add Partner</button>
+      <p class="muted small" style="margin-top:12px;">Add an offering a user can request:</p>
+      <div class="grid-2">
+        <select id="new-offer-partner"></select>
+        <input type="text" id="new-offer-title" placeholder="Offering title" />
+      </div>
+      <input type="text" id="new-offer-desc" placeholder="Offering description" style="margin-top:8px;" />
+      <button id="add-offering" class="btn-secondary" style="margin-top:8px;">+ Add Offering</button>
+    </section>
+
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 21a2 2 0 0 0 4 0"/></svg> Broadcast a Nudge</h3>
+      <p class="muted small">Quick templates:</p>
+      <div id="nudge-templates"></div>
+      <p class="muted small" style="margin-top:10px;">Target:</p>
+      <div class="segment-chips" id="segment-chips"></div>
+      <select id="founder-target-org" style="margin-bottom:8px;"></select>
+      <textarea id="founder-nudge-msg" placeholder="Message..."></textarea>
+      <button id="founder-send-nudge" class="btn-primary">Send</button>
+      <p id="founder-nudge-status" class="muted small"></p>
+    </section>
+
+    <section class="card">
+      <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9 9 0 0 1-3.6-.7L3 21l1.8-5.4A8.4 8.4 0 0 1 21 11.5z"/></svg> Messages</h3>
+      <div id="messages-list"></div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="config.js"></script>
+<script src="prevent.js?v=61"></script>
+<script src="icons.js?v=61"></script>
+<script src="app.js?v=61"></script>
+<script src="app2.js?v=61"></script>
+<script src="scores.js?v=61"></script>
+<script src="app3.js?v=61"></script>
+<script src="app4.js?v=61"></script>
+<script src="app5.js?v=61"></script>
+</body>
+</html>

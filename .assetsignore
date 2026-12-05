@@ -1,0 +1,9 @@
+supabase
+*.sql
+*.md
+*.zip
+node_modules
+.wrangler
+wrangler.toml
+wrangler.jsonc
+config.js.bak
