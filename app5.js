@@ -22,6 +22,12 @@ window.initV6Founder = async function () {
   if (!view || document.getElementById("v6-founder")) return;
   const host = document.createElement("div"); host.id = "v6-founder";
   host.innerHTML = `
+    <div class="card"><h3>New activity <span id="vf-unseen" class="muted small"></span></h3>
+      <p class="muted small">Sign-ups, first logs, logging streaks (3, 7, 14, 30 days in a row) and lab report uploads. Alerts reach your phone within about 5 minutes.</p>
+      <div id="vf-feed" class="muted small">Loading...</div>
+      <button class="btn-ghost" id="vf-seen" style="margin-top:6px">Mark all as seen</button>
+      <button class="btn-secondary" id="vf-alerts" style="margin-top:6px">Turn on alerts on this device</button> <span id="vf-alerts-out" class="muted small"></span></div>
+    <div class="card"><h3>Funnel</h3><div id="vf-funnel" class="muted small">Loading...</div></div>
     <div class="card"><h3>Retention and activation</h3><div id="vf-metrics" class="muted small">Loading...</div></div>
     <div class="card"><h3>Smart nudges</h3><p class="muted small">Rules find the right people. Enabled rules are sent automatically by the daily reminder engine (one message a day per person, at their time, never during sleep).</p><div id="vf-rules"></div></div>
     <div class="card"><h3>Learn videos</h3>
@@ -35,8 +41,59 @@ window.initV6Founder = async function () {
       <div id="vf-list" style="margin-top:10px"></div></div>`;
   view.prepend(host);
   document.getElementById("vf-add").onclick = addLearnCard;
-  await Promise.all([loadMetrics(), loadRules(), loadLearnList()]);
+  document.getElementById("vf-seen").onclick = markEventsSeen;
+  document.getElementById("vf-alerts").onclick = founderEnableAlerts;
+  await Promise.all([loadFeed(), loadFunnel(), loadMetrics(), loadRules(), loadLearnList()]);
 };
+
+// ---------------- v6.2: activity feed, funnel, alerts ----------------
+const FEED_ICON = { signup: "New sign-up", first_log: "First log", streak: "Streak", lab_upload: "Lab report" };
+function timeAgo(iso) {
+  const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 60) return m + " min ago"; const h = Math.round(m / 60); if (h < 24) return h + " h ago";
+  return Math.round(h / 24) + " d ago";
+}
+async function loadFeed() {
+  const el = document.getElementById("vf-feed"), un = document.getElementById("vf-unseen");
+  const { data, error } = await sb.from("founder_events").select("id,kind,detail,seen,created_at").order("created_at", { ascending: false }).limit(30);
+  if (error) { el.textContent = "Run v6_2_founder_alerts.sql first. " + error.message; return; }
+  const unseen = (data || []).filter((e) => !e.seen).length;
+  un.textContent = unseen ? "(" + unseen + " new)" : "";
+  el.innerHTML = (data || []).map((e) => `<div class="list-item" style="${e.seen ? "opacity:.7" : "font-weight:600"}">
+    <span class="muted small">${esc(FEED_ICON[e.kind] || e.kind)} &middot; ${esc(timeAgo(e.created_at))}</span><br>${esc(e.detail || "")}</div>`).join("") || "Nothing yet. New sign-ups and uploads will appear here.";
+}
+async function markEventsSeen() {
+  await sb.from("founder_events").update({ seen: true }).eq("seen", false);
+  loadFeed();
+}
+async function loadFunnel() {
+  const el = document.getElementById("vf-funnel");
+  const { data, error } = await sb.rpc("founder_funnel");
+  if (error) { el.textContent = "Run v6_2_founder_alerts.sql first. " + error.message; return; }
+  const step = (label, n, base) => `<div class="list-item">${label}: <strong>${n}</strong>${base > 0 ? " <span class=\"muted small\">(" + Math.round(n / base * 100) + "% of sign-ups)</span>" : ""}</div>`;
+  el.innerHTML = step("Signed up", data.signed_up, 0) + step("Finished set-up", data.finished_setup, data.signed_up) +
+    step("Made a first log", data.first_log, data.signed_up) + step("Logged on 3+ different days", data.three_log_days, data.signed_up) +
+    step("Uploaded a lab report", data.uploaded_report, data.signed_up) +
+    `<div class="list-item">Reports waiting for you to key in: <strong>${data.reports_waiting}</strong> &middot; New in last 7 days: <strong>${data.new_7d}</strong></div>
+     <p class="muted small">Check that the numbers exclude your own and test accounts before you quote them to anyone.</p>`;
+}
+async function founderEnableAlerts() {
+  const out = document.getElementById("vf-alerts-out");
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return (out.textContent = "This browser does not support notifications. On iPhone, add Qalb to the Home Screen first.");
+    if (typeof VAPID_PUBLIC_KEY === "undefined" || !VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.startsWith("YOUR_")) return (out.textContent = "Notifications are not set up yet.");
+    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (perm !== "granted") return (out.textContent = "Notifications are blocked. Allow them in the site settings, then try again.");
+    await navigator.serviceWorker.register("service-worker.js");
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    await sb.from("push_subscriptions").delete().eq("endpoint", j.endpoint).eq("user_id", currentProfile.id);
+    const { error } = await sb.from("push_subscriptions").insert({ user_id: currentProfile.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    out.textContent = error ? "Could not save this device: " + error.message : "Alerts are on for this device.";
+  } catch (e) { out.textContent = "Could not turn on alerts: " + (e.message || e); }
+}
 
 async function loadMetrics() {
   const el = document.getElementById("vf-metrics");
